@@ -9,22 +9,21 @@ import matplotlib.pyplot as plt
 OUT = Path(__file__).resolve().parent
 G, R1, R2, H1, H2 = 9.81, 1020., 1025., 20., 80.
 
-def frequency(k, r2=R2, h1=H1, h2=H2):
+def frequency(k, r2=R2, h1=H1, h2=H2, *, r1=R1):
     k = np.asarray(k, dtype=float)
     positive = np.abs(k)
     safe = np.where(positive > 0, positive, 1.)
-    mass = (R1 / np.tanh(safe*h1) + r2 / np.tanh(safe*h2))/safe
-    return np.where(positive > 0, np.sqrt(G*(r2-R1)/mass), 0.)
+    mass = (r1 / np.tanh(safe*h1) + r2 / np.tanh(safe*h2))/safe
+    return np.where(positive > 0, np.sqrt(G*(r2-r1)/mass), 0.)
 
-def solve(length, nodes, times, initial=None):
+def initial_packet(x):
+    return .5*np.exp(.5)*(x/120)*np.exp(-.5*(x/120)**2), np.zeros_like(x)
+
+def solve(length, nodes, times, initial=None, *, r1=R1, r2=R2, h1=H1, h2=H2):
     x = np.arange(nodes)*length/nodes-length/2
     k = 2*np.pi*np.fft.fftfreq(nodes, d=length/nodes)
-    w = frequency(k)
-    if initial is None:
-        eta = .5*np.exp(.5)*(x/120)*np.exp(-.5*(x/120)**2)
-        velocity = np.zeros(nodes)
-    else:
-        eta, velocity = initial(x)
+    w = frequency(k, r2, h1, h2, r1=r1)
+    eta, velocity = (initial_packet if initial is None else initial)(x)
     eta = eta-eta.mean()
     velocity = velocity-velocity.mean()
     a, b = np.fft.fft(eta)/nodes, np.fft.fft(velocity)/nodes
@@ -34,9 +33,9 @@ def solve(length, nodes, times, initial=None):
     rates = -a*w*np.sin(phase)+b*np.cos(phase)
     displacement = np.fft.ifft(modes*nodes, axis=1).real
     mask = w>0
-    mass = G*(R2-R1)/w[mask]**2
+    mass = G*(r2-r1)/w[mask]**2
     energy = length/2*np.sum(mass*abs(rates[:,mask])**2+
-                            G*(R2-R1)*abs(modes[:,mask])**2, axis=1)
+                            G*(r2-r1)*abs(modes[:,mask])**2, axis=1)
     return x, displacement, energy
 
 def save(name):

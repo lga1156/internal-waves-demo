@@ -1,4 +1,4 @@
-"use strict";
+import { createPacketModel } from "./packet-model.mjs";
 
 const canvas = document.querySelector("#wave");
 const context = canvas.getContext("2d");
@@ -8,10 +8,18 @@ const playLabel = document.querySelector("#play-label");
 const slider = document.querySelector("#time");
 const clock = document.querySelector("#clock");
 const status = document.querySelector("#status");
+const reset = document.querySelector("#reset");
+const form = document.querySelector("#model-form");
+const feedback = document.querySelector("#model-feedback");
+const upperDensity = document.querySelector("#upper-density");
+const lowerDensity = document.querySelector("#lower-density");
+const upperDepth = document.querySelector("#upper-depth");
+const lowerDepth = document.querySelector("#lower-depth");
 
 const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
 const secondsPerRealSecond = 60;
-let packet;
+let spectrum;
+let model;
 let elapsed = 0;
 let duration = 0;
 let playing = false;
@@ -38,14 +46,11 @@ function draw() {
   const plotHeight = bottom - top;
   const y = (meters) => top + (0.6 - meters) / 1.2 * plotHeight;
 
-  const framePosition = elapsed / packet.timeStepS;
-  const frame = packet.frames[Math.floor(framePosition)];
-  const nextFrame = packet.frames[Math.min(Math.ceil(framePosition), packet.frames.length - 1)];
-  const weight = framePosition % 1;
+  const frame = model.sample(elapsed);
   const boundary = new Path2D();
   for (let i = 0; i < frame.length; i++) {
     const x = left + i / (frame.length - 1) * plotWidth;
-    const meters = frame[i] + (nextFrame[i] - frame[i]) * weight;
+    const meters = frame[i];
     if (i === 0) boundary.moveTo(x, y(meters));
     else boundary.lineTo(x, y(meters));
   }
@@ -110,7 +115,7 @@ function draw() {
   context.textAlign = "center";
   for (let tick = 0; tick <= xTicks; tick++) {
     const fraction = tick / xTicks;
-    const meters = packet.distanceMinM + fraction * (packet.distanceMaxM - packet.distanceMinM);
+    const meters = spectrum.distanceMinM + fraction * (spectrum.distanceMaxM - spectrum.distanceMinM);
     context.fillText(number.format(meters / 1000), left + fraction * plotWidth, bottom + 19);
   }
   context.fillText("Горизонтальная координата, км", left + plotWidth / 2, bottom + 39);
@@ -169,25 +174,58 @@ slider.addEventListener("input", () => {
   render();
 });
 
-function showLayer(id, layer) {
-  document.querySelector(id).textContent = `${layer.depthM} м · ${layer.densityKgM3} кг/м³`;
-}
+form.addEventListener("input", () => {
+  lowerDensity.setCustomValidity("");
+  feedback.textContent = "";
+});
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const upper = { densityKgM3: upperDensity.valueAsNumber, depthM: upperDepth.valueAsNumber };
+  const lower = { densityKgM3: lowerDensity.valueAsNumber, depthM: lowerDepth.valueAsNumber };
+  if (lower.densityKgM3 <= upper.densityKgM3) {
+    lowerDensity.setCustomValidity("Плотность нижнего слоя должна быть выше плотности верхнего.");
+    lowerDensity.reportValidity();
+    return;
+  }
+  pause();
+  model.setLayers(upper, lower);
+  render();
+  feedback.textContent = "Параметры применены.";
+});
+
+reset.addEventListener("click", () => {
+  form.reset();
+  lowerDensity.setCustomValidity("");
+  model.setLayers(spectrum.upperLayer, spectrum.lowerLayer);
+  elapsed = 0;
+  pause();
+  render();
+  feedback.textContent = "Исходные параметры восстановлены.";
+});
 
 async function loadPacket() {
   try {
     if (!context) throw new Error("Canvas 2D is unavailable");
-    const response = await fetch("./data/packet.json");
+    const response = await fetch("./data/spectrum.json");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    packet = await response.json();
-    duration = (packet.frames.length - 1) * packet.timeStepS;
+    spectrum = await response.json();
+    model = createPacketModel(spectrum);
+    duration = spectrum.durationS;
     slider.max = duration;
     clock.querySelector(".muted").textContent = `/ ${formatTime(duration)}`;
-    showLayer("#upper-layer", packet.upperLayer);
-    showLayer("#lower-layer", packet.lowerLayer);
+    upperDensity.defaultValue = spectrum.upperLayer.densityKgM3;
+    lowerDensity.defaultValue = spectrum.lowerLayer.densityKgM3;
+    upperDepth.defaultValue = spectrum.upperLayer.depthM;
+    lowerDepth.defaultValue = spectrum.lowerLayer.depthM;
+    form.reset();
     render();
     new ResizeObserver(draw).observe(canvas);
     play.disabled = false;
     slider.disabled = false;
+    reset.disabled = false;
+    for (const fieldset of form.querySelectorAll("fieldset")) fieldset.disabled = false;
+    document.querySelector("#apply").disabled = false;
     status.hidden = true;
   } catch (error) {
     console.error(error);

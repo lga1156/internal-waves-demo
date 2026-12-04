@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#eef2f2">
   <title>Внутренние волны · Интерактивная модель</title>
   <link rel="stylesheet" href="./style.css">
-  <script src="./wave.js" defer></script>
+  <script src="./wave.js" type="module"></script>
 </head>
 <body>
   <main class="layout">
@@ -32,32 +32,55 @@
       </figure>
 
       <div class="controls">
-        <button id="play" type="button" disabled>
-          <span id="play-icon" aria-hidden="true">▶</span>
-          <span id="play-label">Запустить</span>
-        </button>
+        <div class="playback">
+          <button id="play" type="button" disabled>
+            <span id="play-icon" aria-hidden="true">▶</span>
+            <span id="play-label">Запустить</span>
+          </button>
+          <button id="reset" class="secondary" type="button" disabled
+                  title="Вернуть исходные параметры и время 00:00">Сброс</button>
+        </div>
         <div class="timeline">
           <div class="timeline-label">
             <label for="time">Время в модели</label>
             <span id="clock">00:00 <span class="muted">/ 30:00</span></span>
           </div>
-          <input id="time" type="range" min="0" max="180" value="0" disabled>
+          <input id="time" type="range" min="0" max="1800" value="0" disabled>
         </div>
       </div>
       <p id="status" class="status" role="status">Загружаем данные расчёта…</p>
       <noscript><p class="status">Для анимации нужен JavaScript.</p></noscript>
     </section>
 
-    <section class="model" aria-label="Параметры модели">
-      <div class="layer">
-        <span class="swatch upper" aria-hidden="true"></span>
-        <div><h3>Верхний слой</h3><p id="upper-layer">20 м · 1020 кг/м³</p></div>
-      </div>
-      <div class="layer">
-        <span class="swatch lower" aria-hidden="true"></span>
-        <div><h3>Нижний слой</h3><p id="lower-layer">80 м · 1025 кг/м³</p></div>
-      </div>
-      <p class="model-note">Линейная двухслойная модель из курсовой работы.</p>
+    <section class="model" aria-labelledby="parameters">
+      <h2 id="parameters">Параметры модели</h2>
+      <form id="model-form">
+        <div class="layers">
+          <fieldset id="upper-fields" disabled>
+            <legend><span class="swatch upper" aria-hidden="true"></span>Верхний слой</legend>
+            <label>Плотность, кг/м³
+              <input id="upper-density" name="upper-density" type="number" min="1000" max="1050" step="any" required>
+            </label>
+            <label>Толщина, м
+              <input id="upper-depth" name="upper-depth" type="number" min="5" max="120" step="any" required>
+            </label>
+          </fieldset>
+          <fieldset id="lower-fields" disabled>
+            <legend><span class="swatch lower" aria-hidden="true"></span>Нижний слой</legend>
+            <label>Плотность, кг/м³
+              <input id="lower-density" name="lower-density" type="number" min="1000" max="1050" step="any" required>
+            </label>
+            <label>Толщина, м
+              <input id="lower-depth" name="lower-depth" type="number" min="5" max="120" step="any" required>
+            </label>
+          </fieldset>
+        </div>
+        <p class="model-note">Плотность обоих слоёв — от 1000 до 1050 кг/м³, толщина — от 5 до 120 м. Нижний слой должен быть плотнее верхнего.</p>
+        <div class="model-actions">
+          <button id="apply" type="submit" disabled>Применить</button>
+          <span id="model-feedback" role="status"></span>
+        </div>
+      </form>
     </section>
   </main>
 </body>
