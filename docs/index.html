@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef2f2">
+  <title>Внутренние волны · Интерактивная модель</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./wave.js" defer></script>
+</head>
+<body>
+  <main class="layout">
+    <header class="intro">
+      <a class="source" href="https://github.com/lga1156/internal-waves-demo">Репозиторий ↗</a>
+      <h1>Внутренние волны</h1>
+      <p>Начальное возмущение границы между двумя слоями воды разделяется на волновые пакеты, которые расходятся влево и вправо.</p>
+    </header>
+
+    <section class="demo" aria-label="Интерактивная визуализация">
+      <figure>
+        <div class="figure-head">
+          <h2>Граница раздела слоёв</h2>
+          <ul class="legend" aria-label="Легенда">
+            <li><span class="key key-wave" aria-hidden="true"></span>Граница слоёв</li>
+            <li><span class="key key-zero" aria-hidden="true"></span>Уровень покоя</li>
+          </ul>
+        </div>
+        <div class="plot">
+          <canvas id="wave" role="img" aria-label="Вертикальное смещение границы двух водных слоёв в метрах по горизонтальной координате в километрах. Вертикальная шкала от минус 0,6 до плюс 0,6 метра."></canvas>
+        </div>
+        <figcaption>Цветом показано, по какую сторону границы находится каждый слой. Вертикальная ось показывает смещение около уровня покоя.</figcaption>
+      </figure>
+
+      <div class="controls">
+        <button id="play" type="button" disabled>
+          <span id="play-icon" aria-hidden="true">▶</span>
+          <span id="play-label">Запустить</span>
+        </button>
+        <div class="timeline">
+          <div class="timeline-label">
+            <label for="time">Время в модели</label>
+            <span id="clock">00:00 <span class="muted">/ 30:00</span></span>
+          </div>
+          <input id="time" type="range" min="0" max="180" value="0" disabled>
+        </div>
+      </div>
+      <p id="status" class="status" role="status">Загружаем данные расчёта…</p>
+      <noscript><p class="status">Для анимации нужен JavaScript.</p></noscript>
+    </section>
+
+    <section class="model" aria-label="Параметры модели">
+      <div class="layer">
+        <span class="swatch upper" aria-hidden="true"></span>
+        <div><h3>Верхний слой</h3><p id="upper-layer">20 м · 1020 кг/м³</p></div>
+      </div>
+      <div class="layer">
+        <span class="swatch lower" aria-hidden="true"></span>
+        <div><h3>Нижний слой</h3><p id="lower-layer">80 м · 1025 кг/м³</p></div>
+      </div>
+      <p class="model-note">Линейная двухслойная модель из курсовой работы.</p>
+    </section>
+  </main>
+</body>
+</html>
