@@ -10,25 +10,15 @@
 </head>
 <body>
   <main class="layout">
-    <header class="intro">
-      <a class="source" href="https://github.com/lga1156/internal-waves-demo">Репозиторий ↗</a>
-      <h1>Внутренние волны</h1>
-      <p>Начальное возмущение границы между двумя слоями воды разделяется на волновые пакеты, которые расходятся влево и вправо.</p>
-    </header>
-
-    <section class="demo" aria-label="Интерактивная визуализация">
+    <section class="demo" aria-label="Визуализация внутренних волн">
       <figure>
-        <div class="figure-head">
-          <h2>Граница раздела слоёв</h2>
-          <ul class="legend" aria-label="Легенда">
-            <li><span class="key key-wave" aria-hidden="true"></span>Граница слоёв</li>
-            <li><span class="key key-zero" aria-hidden="true"></span>Уровень покоя</li>
-          </ul>
-        </div>
+        <ul class="legend" aria-label="Легенда">
+          <li><span class="key key-wave" aria-hidden="true"></span>Граница слоёв</li>
+          <li><span class="key key-zero" aria-hidden="true"></span>Уровень покоя</li>
+        </ul>
         <div class="plot">
           <canvas id="wave" role="img" aria-label="Вертикальное смещение границы двух водных слоёв в метрах по горизонтальной координате в километрах. Вертикальная шкала от минус 0,6 до плюс 0,6 метра."></canvas>
         </div>
-        <figcaption>Цветом показано, по какую сторону границы находится каждый слой. Вертикальная ось показывает смещение около уровня покоя.</figcaption>
       </figure>
 
       <div class="controls">
@@ -53,7 +43,7 @@
     </section>
 
     <section class="model" aria-labelledby="parameters">
-      <h2 id="parameters">Параметры модели</h2>
+      <h1 id="parameters">Параметры модели</h1>
       <form id="model-form">
         <div class="layers">
           <fieldset id="upper-fields" disabled>
@@ -75,7 +65,6 @@
             </label>
           </fieldset>
         </div>
-        <p class="model-note">Плотность обоих слоёв — от 1000 до 1050 кг/м³, толщина — от 5 до 120 м. Нижний слой должен быть плотнее верхнего.</p>
         <div class="model-actions">
           <button id="apply" type="submit" disabled>Применить</button>
           <span id="model-feedback" role="status"></span>
