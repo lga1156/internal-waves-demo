@@ -1,5 +1,3 @@
-import { createPacketModel } from "./packet-model.mjs";
-
 const canvas = document.querySelector("#wave");
 const context = canvas.getContext("2d");
 const play = document.querySelector("#play");
@@ -10,6 +8,7 @@ const clock = document.querySelector("#clock");
 const status = document.querySelector("#status");
 const reset = document.querySelector("#reset");
 const form = document.querySelector("#model-form");
+const apply = document.querySelector("#apply");
 const feedback = document.querySelector("#model-feedback");
 const upperDensity = document.querySelector("#upper-density");
 const lowerDensity = document.querySelector("#lower-density");
@@ -18,8 +17,9 @@ const lowerDepth = document.querySelector("#lower-depth");
 
 const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 1 });
 const secondsPerRealSecond = 60;
-let spectrum;
-let model;
+let defaultPacket;
+let packet;
+let worker;
 let elapsed = 0;
 let duration = 0;
 let playing = false;
@@ -46,11 +46,14 @@ function draw() {
   const plotHeight = bottom - top;
   const y = (meters) => top + (0.6 - meters) / 1.2 * plotHeight;
 
-  const frame = model.sample(elapsed);
+  const framePosition = elapsed / packet.timeStepS;
+  const frame = packet.frames[Math.floor(framePosition)];
+  const nextFrame = packet.frames[Math.ceil(framePosition)];
+  const blend = framePosition % 1;
   const boundary = new Path2D();
   for (let i = 0; i < frame.length; i++) {
     const x = left + i / (frame.length - 1) * plotWidth;
-    const meters = frame[i];
+    const meters = frame[i] + (nextFrame[i] - frame[i]) * blend;
     if (i === 0) boundary.moveTo(x, y(meters));
     else boundary.lineTo(x, y(meters));
   }
@@ -115,7 +118,7 @@ function draw() {
   context.textAlign = "center";
   for (let tick = 0; tick <= xTicks; tick++) {
     const fraction = tick / xTicks;
-    const meters = spectrum.distanceMinM + fraction * (spectrum.distanceMaxM - spectrum.distanceMinM);
+    const meters = packet.distanceMinM + fraction * (packet.distanceMaxM - packet.distanceMinM);
     context.fillText(number.format(meters / 1000), left + fraction * plotWidth, bottom + 19);
   }
   context.fillText("Горизонтальная координата, км", left + plotWidth / 2, bottom + 39);
@@ -179,6 +182,20 @@ form.addEventListener("input", () => {
   feedback.textContent = "";
 });
 
+function setCalculating(calculating) {
+  for (const fieldset of form.querySelectorAll("fieldset")) fieldset.disabled = calculating;
+  apply.disabled = calculating;
+  play.disabled = calculating;
+}
+
+function calculationFailed(error) {
+  console.error(error);
+  worker?.terminate();
+  worker = null;
+  setCalculating(false);
+  feedback.textContent = "Не удалось выполнить расчёт. Проверьте подключение и попробуйте ещё раз.";
+}
+
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   const upper = { densityKgM3: upperDensity.valueAsNumber, depthM: upperDepth.valueAsNumber };
@@ -189,15 +206,38 @@ form.addEventListener("submit", (event) => {
     return;
   }
   pause();
-  model.setLayers(upper, lower);
-  render();
-  feedback.textContent = "Параметры применены.";
+  setCalculating(true);
+  feedback.textContent = "Выполняется расчёт на Python…";
+  try {
+    if (!worker) {
+      worker = new Worker(new URL("./python-worker.js", import.meta.url));
+      worker.onmessage = ({ data }) => {
+        if (data.error) {
+          calculationFailed(data.error);
+          return;
+        }
+        packet = data.packet;
+        render();
+        setCalculating(false);
+        feedback.textContent = "Параметры применены.";
+      };
+      worker.onerror = (error) => calculationFailed(error.message);
+    }
+    worker.postMessage({ upper, lower });
+  } catch (error) {
+    calculationFailed(error);
+  }
 });
 
 reset.addEventListener("click", () => {
+  if (apply.disabled) {
+    worker?.terminate();
+    worker = null;
+    setCalculating(false);
+  }
   form.reset();
   lowerDensity.setCustomValidity("");
-  model.setLayers(spectrum.upperLayer, spectrum.lowerLayer);
+  packet = defaultPacket;
   elapsed = 0;
   pause();
   render();
@@ -207,25 +247,23 @@ reset.addEventListener("click", () => {
 async function loadPacket() {
   try {
     if (!context) throw new Error("Canvas 2D is unavailable");
-    const response = await fetch("./data/spectrum.json");
+    const response = await fetch("./data/packet.json");
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    spectrum = await response.json();
-    model = createPacketModel(spectrum);
-    duration = spectrum.durationS;
+    defaultPacket = await response.json();
+    packet = defaultPacket;
+    duration = packet.durationS;
     slider.max = duration;
     clock.querySelector(".muted").textContent = `/ ${formatTime(duration)}`;
-    upperDensity.defaultValue = spectrum.upperLayer.densityKgM3;
-    lowerDensity.defaultValue = spectrum.lowerLayer.densityKgM3;
-    upperDepth.defaultValue = spectrum.upperLayer.depthM;
-    lowerDepth.defaultValue = spectrum.lowerLayer.depthM;
+    upperDensity.defaultValue = packet.upperLayer.densityKgM3;
+    lowerDensity.defaultValue = packet.lowerLayer.densityKgM3;
+    upperDepth.defaultValue = packet.upperLayer.depthM;
+    lowerDepth.defaultValue = packet.lowerLayer.depthM;
     form.reset();
     render();
     new ResizeObserver(draw).observe(canvas);
-    play.disabled = false;
+    setCalculating(false);
     slider.disabled = false;
     reset.disabled = false;
-    for (const fieldset of form.querySelectorAll("fieldset")) fieldset.disabled = false;
-    document.querySelector("#apply").disabled = false;
     status.hidden = true;
   } catch (error) {
     console.error(error);

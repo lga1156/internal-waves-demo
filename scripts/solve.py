@@ -2,9 +2,6 @@
 from pathlib import Path
 import json
 import numpy as np
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 
 OUT = Path(__file__).resolve().parent
 G, R1, R2, H1, H2 = 9.81, 1020., 1025., 20., 80.
@@ -38,12 +35,40 @@ def solve(length, nodes, times, initial=None, *, r1=R1, r2=R2, h1=H1, h2=H2):
                             G*(r2-r1)*abs(modes[:,mask])**2, axis=1)
     return x, displacement, energy
 
-def save(name):
-    plt.tight_layout()
-    plt.savefig(OUT / (name+".pdf"))
-    plt.close()
+def visualization_json(r1=R1, r2=R2, h1=H1, h2=H2):
+    """Return display frames for one scenario, using the coursework solver."""
+    if not (1000 <= r1 < r2 <= 1050 and 5 <= h1 <= 120 and 5 <= h2 <= 120):
+        raise ValueError("Invalid layer densities or thicknesses")
+    duration, step = 1800, 5
+    display_x = np.linspace(-2400, 2400, 401)
+    times = np.arange(0, duration + step, step)
+    frames = []
+    # Limit temporary FFT arrays in the browser's Python runtime.
+    for offset in range(0, len(times), 32):
+        x, displacement, _ = solve(16000, 4096, times[offset:offset + 32],
+                                   r1=r1, r2=r2, h1=h1, h2=h2)
+        frames.extend(np.interp(display_x, x, frame).round(5).tolist()
+                      for frame in displacement)
+    return json.dumps({
+        "distanceMinM": int(display_x[0]),
+        "distanceMaxM": int(display_x[-1]),
+        "durationS": duration,
+        "timeStepS": step,
+        "upperLayer": {"densityKgM3": r1, "depthM": h1},
+        "lowerLayer": {"densityKgM3": r2, "depthM": h2},
+        "frames": frames,
+    }, separators=(",", ":"), allow_nan=False)
 
 def main():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    def save(name):
+        plt.tight_layout()
+        plt.savefig(OUT / (name+".pdf"))
+        plt.close()
+
     plt.rcParams.update({"font.family":"DejaVu Sans", "font.size":10,
                          "axes.spines.top":False,"axes.spines.right":False})
     times = np.linspace(0,1800,181)
