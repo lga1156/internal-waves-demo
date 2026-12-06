@@ -20,12 +20,17 @@ body { margin: 0; }
 }
 .demo, .model { background: #fff; border: 1px solid var(--line); border-radius: 14px; }
 figure { margin: 0; padding: 16px; }
-.legend { display: flex; flex-wrap: wrap; list-style: none; gap: 6px 16px; margin: 0 0 11px; padding: 0; color: var(--muted); font-size: .8rem; }
+.plot-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-bottom: 10px; }
+.legend { display: flex; flex-wrap: wrap; list-style: none; gap: 6px 16px; margin: 0; padding: 0; color: var(--muted); font-size: .8rem; }
 .legend li { display: flex; align-items: center; gap: 6px; }
+.legend li[hidden] { display: none; }
 .key { display: block; width: 17px; border-top: 2px solid #288775; }
 .key-zero { border-top: 2px dashed #667c86; }
+.key-reference { border-top: 2px dashed #9d5a12; }
+.compare { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; font-size: .8rem; cursor: pointer; }
+.compare input { width: 16px; height: 16px; margin: 0; accent-color: #1b7063; cursor: inherit; }
 .plot { overflow: hidden; border-radius: 11px; background: #0b2330; }
-canvas { display: block; width: 100%; height: clamp(340px, 43vw, 560px); }
+canvas { display: block; width: 100%; height: clamp(340px, min(43vw, 100svh - 225px), 560px); }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
 .playback { display: flex; gap: 8px; }
 button {
@@ -55,6 +60,8 @@ button:disabled { opacity: .58; cursor: default; }
 #clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .muted { color: var(--muted); }
 input[type="range"] { display: block; width: 100%; height: 24px; margin: 3px 0 0; accent-color: #1b7063; cursor: pointer; }
+.time-marks { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+.time-marks button { min-height: 30px; padding: 0 7px; font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :focus-visible { outline: 2px solid #18746c; outline-offset: 4px; }
 .status { margin: 0; padding: 0 20px 16px; color: var(--muted); font-size: .85rem; }
 .model { padding: 16px; }

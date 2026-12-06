@@ -4,6 +4,9 @@ const play = document.querySelector("#play");
 const playIcon = document.querySelector("#play-icon");
 const playLabel = document.querySelector("#play-label");
 const slider = document.querySelector("#time");
+const timeMarks = document.querySelectorAll(".time-marks button");
+const compare = document.querySelector("#compare");
+const referenceKey = document.querySelector("#reference-key");
 const clock = document.querySelector("#clock");
 const status = document.querySelector("#status");
 const reset = document.querySelector("#reset");
@@ -26,6 +29,21 @@ let playing = false;
 let lastTick = null;
 let animationId;
 
+function boundaryPath(data, left, width, y) {
+  const framePosition = elapsed / data.timeStepS;
+  const frame = data.frames[Math.floor(framePosition)];
+  const nextFrame = data.frames[Math.ceil(framePosition)];
+  const blend = framePosition % 1;
+  const boundary = new Path2D();
+  for (let i = 0; i < frame.length; i++) {
+    const x = left + i / (frame.length - 1) * width;
+    const meters = frame[i] + (nextFrame[i] - frame[i]) * blend;
+    if (i === 0) boundary.moveTo(x, y(meters));
+    else boundary.lineTo(x, y(meters));
+  }
+  return boundary;
+}
+
 function draw() {
   const { width, height } = canvas.getBoundingClientRect();
   const scale = window.devicePixelRatio || 1;
@@ -46,17 +64,7 @@ function draw() {
   const plotHeight = bottom - top;
   const y = (meters) => top + (0.6 - meters) / 1.2 * plotHeight;
 
-  const framePosition = elapsed / packet.timeStepS;
-  const frame = packet.frames[Math.floor(framePosition)];
-  const nextFrame = packet.frames[Math.ceil(framePosition)];
-  const blend = framePosition % 1;
-  const boundary = new Path2D();
-  for (let i = 0; i < frame.length; i++) {
-    const x = left + i / (frame.length - 1) * plotWidth;
-    const meters = frame[i] + (nextFrame[i] - frame[i]) * blend;
-    if (i === 0) boundary.moveTo(x, y(meters));
-    else boundary.lineTo(x, y(meters));
-  }
+  const boundary = boundaryPath(packet, left, plotWidth, y);
 
   context.save();
   context.beginPath();
@@ -105,6 +113,11 @@ function draw() {
   context.lineJoin = "round";
   context.strokeStyle = "#7cf2db";
   context.stroke(boundary);
+  if (compare.checked) {
+    context.setLineDash([6, 4]);
+    context.strokeStyle = "#ffd798";
+    context.stroke(packet === defaultPacket ? boundary : boundaryPath(defaultPacket, left, plotWidth, y));
+  }
   context.restore();
 
   context.font = "11px system-ui";
@@ -171,11 +184,24 @@ play.addEventListener("click", () => {
   animationId = requestAnimationFrame(tick);
 });
 
-slider.addEventListener("input", () => {
-  elapsed = Number(slider.value);
+function seek(seconds) {
+  elapsed = seconds;
   pause();
   render();
-});
+}
+
+slider.addEventListener("input", () => seek(Number(slider.value)));
+
+for (const mark of timeMarks) {
+  mark.addEventListener("click", () => seek(Number(mark.dataset.seconds)));
+}
+
+function updateComparison() {
+  referenceKey.hidden = !compare.checked;
+  draw();
+}
+
+compare.addEventListener("change", updateComparison);
 
 form.addEventListener("input", () => {
   lowerDensity.setCustomValidity("");
@@ -260,9 +286,12 @@ async function loadPacket() {
     lowerDepth.defaultValue = packet.lowerLayer.depthM;
     form.reset();
     render();
+    referenceKey.hidden = !compare.checked;
     new ResizeObserver(draw).observe(canvas);
     setCalculating(false);
     slider.disabled = false;
+    compare.disabled = false;
+    for (const mark of timeMarks) mark.disabled = false;
     reset.disabled = false;
     status.hidden = true;
   } catch (error) {
