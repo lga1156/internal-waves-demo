@@ -12,14 +12,10 @@
   <main class="layout">
     <section class="demo" aria-label="Визуализация внутренних волн">
       <figure>
-        <div class="plot-toolbar">
-          <ul class="legend" aria-label="Легенда">
-            <li><span class="key key-wave" aria-hidden="true"></span>Граница слоёв</li>
-            <li><span class="key key-zero" aria-hidden="true"></span>Уровень покоя</li>
-            <li id="reference-key" hidden><span class="key key-reference" aria-hidden="true"></span>Исходная кривая</li>
-          </ul>
-          <label class="compare"><input id="compare" type="checkbox" disabled>Сравнить с исходным</label>
-        </div>
+        <ul class="legend" aria-label="Легенда">
+          <li><span class="key key-wave" aria-hidden="true"></span>Граница слоёв</li>
+          <li><span class="key key-zero" aria-hidden="true"></span>Уровень покоя</li>
+        </ul>
         <div class="plot">
           <canvas id="wave" role="img" aria-label="Вертикальное смещение границы двух водных слоёв в метрах по горизонтальной координате в километрах. Вертикальная шкала от минус 0,6 до плюс 0,6 метра."></canvas>
         </div>
@@ -40,12 +36,6 @@
             <span id="clock">00:00 <span class="muted">/ 30:00</span></span>
           </div>
           <input id="time" type="range" min="0" max="1800" value="0" disabled>
-          <div class="time-marks" role="group" aria-label="Перейти к моменту времени">
-            <button type="button" class="secondary" data-seconds="0" disabled>0 мин</button>
-            <button type="button" class="secondary" data-seconds="600" disabled>10 мин</button>
-            <button type="button" class="secondary" data-seconds="1200" disabled>20 мин</button>
-            <button type="button" class="secondary" data-seconds="1800" disabled>30 мин</button>
-          </div>
         </div>
       </div>
       <p id="status" class="status" role="status">Загружаем данные расчёта…</p>
